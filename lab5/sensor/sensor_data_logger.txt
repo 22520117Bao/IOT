@@ -1,0 +1,32 @@
+/*
+ * Configuration file for SensorDataLogger application
+ * This application reads light and temperature sensor data
+ * and sends the values to PC using printf
+ */
+configuration SensorDataLoggerAppC {
+}
+
+implementation {
+  // Basic components
+  components MainC;
+  components SensorDataLoggerC as App;
+  components LedsC;
+  
+  // Timer component for periodic readings
+  components new TimerMilliC() as SensorTimer;
+  
+  // Sensor components
+  components new HamamatsuS1087ParC() as LightSensor;
+  components new SensirionSht11C() as TempSensor;
+  
+  // Printf components for serial output - CRITICAL for serial communication
+  components PrintfC;
+  components SerialStartC;
+  
+  // Wiring components together
+  App -> MainC.Boot;
+  App.Leds -> LedsC;
+  App.Timer -> SensorTimer;
+  App.ReadLight -> LightSensor;
+  App.ReadTemp -> TempSensor.Temperature;
+}

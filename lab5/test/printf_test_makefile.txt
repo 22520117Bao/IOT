@@ -1,0 +1,6 @@
+COMPONENT=PrintfTestAppC
+# Include path for printf library
+CFLAGS += -I$(TINYOS_ROOT_DIR)/tos/lib/printf
+# Increase message size for printf
+CFLAGS += -DTOSH_DATA_LENGTH=100
+include $(TINYOS_ROOT_DIR)/Makefile.include

@@ -1,0 +1,89 @@
+module LightTempC {
+  uses {
+    interface Boot;
+    interface Leds;
+    interface Timer<TMilli> as Timer;
+    interface Read<uint16_t> as LightRead;
+    interface Read<uint16_t> as TempRead;
+  }
+}
+
+implementation {
+  #include "printf.h"
+
+  #define HIGH_THRESHOLD 900
+  #define LOW_THRESHOLD 200
+
+  #define TEMP_LOW_RAW  6360
+  #define TEMP_MED_RAW  6560
+  #define TEMP_HIGH_RAW 6760
+
+  #define LIGHT_SAMPLE_PERIOD 1000
+  #define TEMP_SAMPLE_PERIOD 2000
+
+  uint16_t lastLightValue = 0;
+  uint16_t lastTempValue = 0;
+
+  event void Boot.booted() {
+    call Leds.set(0);
+    call Timer.startPeriodic(1000); // 1 second for simplicity
+    printf("System booted.\n");
+    fflush(stdout);
+  }
+
+  event void Timer.fired() {
+    static uint8_t counter = 0;
+
+    if (counter % 2 == 0) {
+      call LightRead.read();
+    } else {
+      call TempRead.read();
+    }
+    counter++;
+  }
+
+  event void LightRead.readDone(error_t result, uint16_t val) {
+    if (result == SUCCESS) {
+      lastLightValue = val;
+      printf("Light: %u\n", val);
+      fflush(stdout);
+      updateDisplay();
+    } else {
+      call Leds.led0Toggle();
+    }
+  }
+
+  event void TempRead.readDone(error_t result, uint16_t val) {
+    if (result == SUCCESS) {
+      lastTempValue = val;
+      printf("Temp: %u\n", val);
+      fflush(stdout);
+      updateDisplay();
+    } else {
+      call Leds.led1Toggle();
+    }
+  }
+
+  void updateDisplay() {
+    call Leds.set(0);
+
+    if (lastTempValue > TEMP_HIGH_RAW) {
+      call Leds.led0On();
+      call Leds.led1On();
+    } else if (lastTempValue > TEMP_MED_RAW) {
+      call Leds.led0On();
+    } else if (lastTempValue > TEMP_LOW_RAW) {
+      call Leds.led1On();
+    }
+
+    if (lastLightValue > HIGH_THRESHOLD) {
+      call Leds.led2On();
+    } else if (lastLightValue >= LOW_THRESHOLD) {
+      if ((lastLightValue / 100) % 2 == 0) {
+        call Leds.led2On();
+      } else {
+        call Leds.led2Off();
+      }
+    }
+  }
+}

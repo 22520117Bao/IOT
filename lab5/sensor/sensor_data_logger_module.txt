@@ -1,0 +1,90 @@
+/*
+ * Implementation module for SensorDataLogger application
+ * Reads light and temperature sensor values and sends them to PC
+ */
+#include "printf.h"
+
+module SensorDataLoggerC {
+  uses {
+    interface Boot;
+    interface Leds;
+    interface Timer<TMilli> as Timer;
+    interface Read<uint16_t> as ReadLight;
+    interface Read<uint16_t> as ReadTemp;
+  }
+}
+
+implementation {
+  uint16_t lightReading = 0;
+  uint16_t tempReading = 0;
+  
+  // Function to convert raw SHT11 temperature reading to Celsius
+  float convertToCelsius(uint16_t rawTemp) {
+    // SHT11 temperature conversion formula
+    return -39.60 + 0.01 * rawTemp;
+  }
+  
+  event void Boot.booted() {
+    // Start with all LEDs off
+    call Leds.set(0);
+    
+    // Indicate we've booted by turning on LED 0 (red)
+    call Leds.led0On();
+    
+    // Start a timer to read sensors periodically - start with short interval for testing
+    call Timer.startPeriodic(1000); // Read every 1 second
+    
+    // Debug message to confirm bootup
+    printf("SensorDataLogger booted!\r\n");
+    printfflush();
+  }
+  
+  event void Timer.fired() {
+    // Toggle LED 1 (yellow) to visually confirm timer is firing
+    call Leds.led1Toggle();
+    
+    // Send a debug message on timer fire
+    printf("Timer fired, requesting sensor readings...\r\n");
+    printfflush();
+    
+    // Request light sensor reading first
+    call ReadLight.read();
+  }
+  
+  event void ReadLight.readDone(error_t result, uint16_t val) {
+    if (result == SUCCESS) {
+      lightReading = val;
+      
+      // Debug message for light reading
+      printf("Light reading: %u raw\r\n", lightReading);
+      printfflush();
+      
+      // Now request temperature reading
+      call ReadTemp.read();
+    } else {
+      // If light reading failed, still try to get temperature
+      printf("Light reading failed with error: %d\r\n", result);
+      printfflush();
+      call ReadTemp.read();
+    }
+  }
+  
+  event void ReadTemp.readDone(error_t result, uint16_t val) {
+    if (result == SUCCESS) {
+      tempReading = val;
+      
+      // Toggle LED 2 (green) to indicate complete readings
+      call Leds.led2Toggle();
+      
+      // Now print both sensor values
+      float tempC = convertToCelsius(tempReading);
+      
+      printf("SENSOR DATA - Light: %u, Temperature: %u (%f C)\r\n", 
+             lightReading, tempReading, tempC);
+      printfflush();
+    } else {
+      printf("Temperature reading failed with error: %d\r\n", result);
+      printfflush();
+    }
+  }
+}

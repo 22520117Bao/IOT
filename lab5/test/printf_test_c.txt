@@ -1,0 +1,37 @@
+/*
+ * Implementation of the Printf Test Application
+ * Only tests basic printf functionality
+ */
+#include "printf.h"
+
+module PrintfTestC {
+  uses {
+    interface Boot;
+    interface Leds;
+    interface Timer<TMilli> as Timer;
+  }
+}
+
+implementation {
+  uint16_t counter = 0;
+  
+  event void Boot.booted() {
+    // Indicate boot with red LED
+    call Leds.led0On();
+    
+    // Start a timer to print periodically
+    call Timer.startPeriodic(1000);
+  }
+  
+  event void Timer.fired() {
+    // Toggle yellow LED to show timer firing
+    call Leds.led1Toggle();
+    
+    // Print a simple counter message
+    printf("Hello from TelosB! Counter: %u\r\n", counter++);
+    printfflush();
+    
+    // Toggle green LED when printf is called
+    call Leds.led2Toggle();
+  }
+}

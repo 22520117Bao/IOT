@@ -1,0 +1,21 @@
+configuration LightTempAppC {}
+
+implementation {
+  components MainC, CombinedSensorsC as App, LedsC, TimerMilliC;
+  components new ReadClientC() as LightSensor;
+  components new ReadClientC() as TempSensor;
+  components DemoSensorC;
+  components SerialPrintfC;
+
+  App.Boot -> MainC.Boot;
+  App.Leds -> LedsC;
+  App.Timer -> TimerMilliC;
+
+  App.LightRead -> LightSensor;
+  App.TempRead -> TempSensor;
+
+  LightSensor -> DemoSensorC.Light;
+  TempSensor -> DemoSensorC.Temp;
+
+  components PrintfC, SerialStartC;
+}

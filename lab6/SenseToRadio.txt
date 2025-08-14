@@ -1,0 +1,13 @@
+#ifndef SENSERADIO_H
+#define SENSERADIO_H
+
+typedef nx_struct SenseToRadioMsg {
+  nx_uint16_t nodeid;
+  nx_uint16_t value;
+} SenseToRadioMsg;
+
+enum {
+  AM_SENSETORADIO = 0x89, // bạn có thể thay đổi để tránh trùng
+};
+
+#endif

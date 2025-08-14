@@ -1,0 +1,21 @@
+/*
+ * Basic Printf Test Application
+ * Simple application to test printf functionality
+ */
+configuration PrintfTestAppC {
+}
+
+implementation {
+  components MainC;
+  components PrintfTestC as App;
+  components LedsC;
+  components new TimerMilliC();
+  
+  // These components are essential for printf
+  components PrintfC;
+  components SerialStartC;
+  
+  App -> MainC.Boot;
+  App.Leds -> LedsC;
+  App.Timer -> TimerMilliC;
+}

@@ -1,0 +1,71 @@
+/**
+ * Implementation file for Temperature Sensor Application
+ * Reads temperature data and displays it via LEDs
+ */
+module TempSensorC {
+  uses {
+    interface Boot;
+    interface Leds;
+    interface Timer<TMilli> as Timer;
+    interface Read<uint16_t> as Temperature;
+  }
+}
+implementation {
+  // Sampling period (2 seconds)
+  #define SAMPLING_PERIOD 2000
+  
+  // Temperature thresholds (in raw ADC values)
+  // Raw values calculated from the formula: raw = (celsius + 39.60) * 100
+  #define TEMP_LOW_RAW  6360  // 24°C
+  #define TEMP_MED_RAW  6560  // 26°C
+  #define TEMP_HIGH_RAW 6760  // 28°C
+  
+  /**
+   * Initialize application when booted
+   */
+  event void Boot.booted() {
+    // Turn off all LEDs initially
+    call Leds.led0Off();
+    call Leds.led1Off();
+    call Leds.led2Off();
+    call Timer.startPeriodic(SAMPLING_PERIOD);
+  }
+  
+  /**
+   * Timer fired event - read temperature
+   */
+  event void Timer.fired() {
+    call Temperature.read();
+  }
+  
+  /**
+   * Temperature reading completed
+   */
+  event void Temperature.readDone(error_t result, uint16_t data) {
+    if (result == SUCCESS) {
+      // First turn all LEDs off
+      call Leds.led0Off();
+      call Leds.led1Off();
+      call Leds.led2Off();
+      
+      // Turn on LEDs based on temperature thresholds
+      if (data > TEMP_LOW_RAW) {
+        call Leds.led0On();  // Red LED
+      }
+      
+      if (data > TEMP_MED_RAW) {
+        call Leds.led1On();  // Green LED
+      }
+      
+      if (data > TEMP_HIGH_RAW) {
+        call Leds.led2On();  // Blue LED
+      }
+    }
+    else {
+      // Error reading sensor - turn on all LEDs to indicate error
+      call Leds.led0On();
+      call Leds.led1On();
+      call Leds.led2On();
+    }
+  }
+}

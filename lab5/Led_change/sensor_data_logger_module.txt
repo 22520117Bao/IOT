@@ -1,0 +1,94 @@
+/*
+ * Implementation module for SensorDataLogger application
+ * Reads light and temperature sensor values and sends them to PC
+ */
+#include "printf.h"
+
+module SensorDataLoggerC {
+  uses {
+    interface Boot;
+    interface Leds;
+    interface Timer<TMilli> as Timer;
+    interface Read<uint16_t> as ReadLight;
+    interface Read<uint16_t> as ReadTemp;
+  }
+}
+
+implementation {
+  uint16_t lightReading;
+  uint16_t tempReading;
+  bool lightDone = FALSE;
+  bool tempDone = FALSE;
+  
+  // Function to convert raw SHT11 temperature reading to Celsius
+  float convertToCelsius(uint16_t rawTemp) {
+    // SHT11 temperature conversion formula
+    // T = -39.60 + 0.01*rawTemp (14-bit mode)
+    return -39.60 + 0.01 * rawTemp;
+  }
+  
+  // Function to convert raw light sensor reading to approximate lux
+  // Note: This is a rough approximation and may need calibration
+  float convertToLux(uint16_t rawLight) {
+    // Simple linear approximation for the Hamamatsu S1087 light sensor
+    // Actual conversion depends on specific sensor and environment
+    return rawLight * 1.5;
+  }
+  
+  event void Boot.booted() {
+    // Initialize printf for serial output
+    call Leds.set(0);
+    
+    // Start a periodic timer to read sensors
+    call Timer.startPeriodic(2000); // Read every 2 seconds
+  }
+  
+  event void Timer.fired() {
+    // Reset state flags
+    lightDone = FALSE;
+    tempDone = FALSE;
+    
+    // Request readings from both sensors
+    call ReadLight.read();
+    call ReadTemp.read();
+  }
+  
+  event void ReadLight.readDone(error_t result, uint16_t val) {
+    if (result == SUCCESS) {
+      lightReading = val;
+      lightDone = TRUE;
+      call Leds.led0Toggle(); // Toggle red LED to indicate light reading
+      
+      // Check if both readings are complete
+      if (lightDone && tempDone) {
+        printSensorData();
+      }
+    }
+  }
+  
+  event void ReadTemp.readDone(error_t result, uint16_t val) {
+    if (result == SUCCESS) {
+      tempReading = val;
+      tempDone = TRUE;
+      call Leds.led1Toggle(); // Toggle yellow LED to indicate temp reading
+      
+      // Check if both readings are complete
+      if (lightDone && tempDone) {
+        printSensorData();
+      }
+    }
+  }
+  
+  void printSensorData() {
+    float tempC = convertToCelsius(tempReading);
+    float luxValue = convertToLux(lightReading);
+    
+    // Print readings to serial
+    printf("Light: %u raw (%f lux), Temperature: %u raw (%f C)\n", 
+           lightReading, luxValue, tempReading, tempC);
+    printfflush();
+    
+    // Toggle the green LED to indicate data sent
+    call Leds.led2Toggle();
+  }
+}

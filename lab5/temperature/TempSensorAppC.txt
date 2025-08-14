@@ -1,0 +1,23 @@
+/**
+ * Configuration file for Temperature Sensor Application
+ */
+configuration TempSensorAppC {
+}
+implementation {
+  // Basic components
+  components MainC;
+  components LedsC;
+  components TempSensorC as App;
+  
+  // Wire basic components
+  App.Boot -> MainC.Boot;
+  App.Leds -> LedsC;
+  
+  // Timer component
+  components new TimerMilliC() as SensorTimer;
+  App.Timer -> SensorTimer;
+  
+  // Temperature sensor component (SHT11 on TelosB)
+  components new SensirionSht11C() as TempSensor;
+  App.Temperature -> TempSensor.Temperature;
+}

@@ -1,0 +1,8 @@
+COMPONENT=SensorDataLoggerAppC
+# Include printf library
+CFLAGS += -I$(TINYOS_ROOT_DIR)/tos/lib/printf
+# Increase message size to accommodate printf messages - using larger buffer
+CFLAGS += -DTOSH_DATA_LENGTH=200
+# Additional debug flags
+CFLAGS += -DPRINTFFLUSH_SIZE=90
+include $(TINYOS_ROOT_DIR)/Makefile.include

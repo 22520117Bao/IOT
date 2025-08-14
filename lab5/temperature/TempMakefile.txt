@@ -1,0 +1,3 @@
+COMPONENT=TempSensorAppC
+PFLAGS += -I$(TOSDIR)/lib/printf
+include $(MAKERULES)
